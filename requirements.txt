@@ -1,0 +1,34 @@
+# Aegis Voice - Python dependencies
+# Tested with Python 3.11
+
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+websockets==14.1
+
+# HTTP client for OpenRouter / external APIs
+httpx==0.28.1
+
+# Vector DB
+qdrant-client==1.12.1
+
+# Config & env
+pydantic==2.10.4
+pydantic-settings==2.7.1
+python-dotenv==1.0.1
+
+# Embeddings: Aegis ships a pure-Python hash-based dense vectorizer (see
+# app/services/qdrant_service.py) so we don't need sentence-transformers /
+# PyTorch. For higher semantic quality, install sentence-transformers
+# separately and the embedder will auto-use it when available.
+# sentence-transformers==3.3.1  # optional
+
+# Audio handling
+numpy==2.2.1
+
+# Optional: Twilio SDK (loaded lazily, only if real Twilio enabled)
+twilio==9.4.2
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.25.2

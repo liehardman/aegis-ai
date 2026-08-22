@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aegis - Autonomous First-Responder Medical Triage Voice Agent</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+  <div id="app">
+    <!-- ============================== HEADER ============================== -->
+    <header class="aegis-header">
+      <div class="aegis-logo">
+        <span class="aegis-mark">⌖</span>
+        <div class="aegis-title-block">
+          <h1>AEGIS</h1>
+          <p class="aegis-subtitle">Autonomous First-Responder Medical Triage · StarForge 2026</p>
+        </div>
+      </div>
+      <div class="aegis-status">
+        <div id="status-pill" class="status-pill status-disconnected">
+          <span class="status-dot"></span>
+          <span id="status-text">Disconnected</span>
+        </div>
+        <div id="urgency-pill" class="urgency-pill urgency-calm">URGENCY: CALM</div>
+      </div>
+    </header>
+
+    <!-- ============================== SETUP ============================== -->
+    <section id="setup-panel" class="setup-panel">
+      <div class="setup-card">
+        <h2>Start a Triage Session</h2>
+        <p class="setup-help">
+          Enter the paramedic ID and a fresh incident ID. Aegis will open a voice
+          channel and start listening.
+        </p>
+        <form id="setup-form">
+          <div class="form-row">
+            <label>
+              Paramedic ID
+              <input id="paramedic-id" type="text" value="PARA-9021" required />
+            </label>
+            <label>
+              Incident ID
+              <input id="incident-id" type="text" value="INC-2026-0809-A" required />
+            </label>
+          </div>
+          <div class="form-row">
+            <label>
+              Patient Age (optional)
+              <input id="patient-age" type="number" value="35" min="0" max="120" />
+            </label>
+            <label>
+              Patient Sex (optional)
+              <select id="patient-sex">
+                <option value="">Unknown</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn-primary">Connect Voice Channel</button>
+        </form>
+      </div>
+      <div class="setup-card setup-capabilities">
+        <h3>Integration Status</h3>
+        <ul id="capabilities-list" class="caps-list">
+          <li>Loading...</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============================== WORKSPACE ============================== -->
+    <section id="workspace" class="workspace hidden">
+      <!-- Left column: voice + transcript -->
+      <div class="column column-main">
+        <div class="card voice-card">
+          <div class="voice-header">
+            <h3>Voice Channel</h3>
+            <div class="voice-controls">
+              <button id="mic-toggle" class="btn-icon" title="Toggle microphone">
+                <span class="icon-mic-on">🎙</span>
+              </button>
+              <button id="barge-btn" class="btn-icon btn-danger" title="Simulate barge-in (STOP)">
+                ✋ BARGE-IN
+              </button>
+              <button id="hangup-btn" class="btn-icon btn-ghost" title="End session">
+                ⏏ Hang Up
+              </button>
+            </div>
+          </div>
+
+          <div class="voice-waveform">
+            <canvas id="waveform" width="800" height="80"></canvas>
+          </div>
+
+          <div class="playback-head">
+            <div class="head-label">
+              Playback Head: <span id="head-ms">0</span> ms ·
+              Heard chars: <span id="head-chars">0</span> /
+              <span id="head-total">0</span>
+            </div>
+            <div class="head-bar">
+              <div id="head-progress" class="head-progress"></div>
+            </div>
+          </div>
+
+          <div class="text-input-row">
+            <input
+              id="text-input"
+              type="text"
+              placeholder="Or type here to test without mic..."
+              autocomplete="off"
+            />
+            <button id="text-send" class="btn-secondary">Send</button>
+          </div>
+        </div>
+
+        <div class="card transcript-card">
+          <div class="card-header">
+            <h3>Live Transcript</h3>
+            <span class="card-subtitle">Aegis only retains what you actually heard.</span>
+          </div>
+          <div id="transcript" class="transcript-list"></div>
+        </div>
+      </div>
+
+      <!-- Right column: tool calls, weya, state -->
+      <div class="column column-side">
+        <div class="card pending-card">
+          <h3>Pending Confirmation</h3>
+          <div id="pending-action" class="pending-empty">
+            No pending high-risk actions.
+          </div>
+          <div id="pending-controls" class="pending-controls hidden">
+            <button id="confirm-btn" class="btn-success">✓ CONFIRM</button>
+            <button id="cancel-btn" class="btn-danger">✗ CANCEL</button>
+          </div>
+        </div>
+
+        <div class="card tool-card">
+          <h3>Tool Calls</h3>
+          <div id="tool-log" class="tool-log">
+            <div class="tool-empty">No tool calls yet.</div>
+          </div>
+        </div>
+
+        <div class="card weya-card">
+          <h3>Weya AI Multi-Channel Ops</h3>
+          <div id="weya-log" class="weya-log">
+            <div class="weya-empty">No dispatches yet.</div>
+          </div>
+        </div>
+
+        <div class="card state-card">
+          <h3>Session State</h3>
+          <pre id="session-state" class="state-pre">No state yet.</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== DEMO MOMENTS ============================== -->
+    <section id="demo-panel" class="demo-panel hidden">
+      <h3>5 Demo Observations — Quick Scripts</h3>
+      <div class="demo-grid">
+        <button class="demo-btn" data-demo="1">
+          <span class="demo-num">1</span>
+          <span class="demo-label">Goal Statement: Crush injury + vitals</span>
+        </button>
+        <button class="demo-btn" data-demo="2">
+          <span class="demo-num">2</span>
+          <span class="demo-label">Payload Retrieval: Protocol lookup</span>
+        </button>
+        <button class="demo-btn" data-demo="3">
+          <span class="demo-num">3</span>
+          <span class="demo-label">Low-Latency Synthesis</span>
+        </button>
+        <button class="demo-btn" data-demo="4">
+          <span class="demo-num">4</span>
+          <span class="demo-label">High-Trust Weya Action</span>
+        </button>
+        <button class="demo-btn" data-demo="5">
+          <span class="demo-num">5</span>
+          <span class="demo-label">Mid-Sentence Barge-In</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
